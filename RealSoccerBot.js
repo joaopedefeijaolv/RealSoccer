@@ -1342,14 +1342,95 @@ function removeBlock() {
 		}		
 	}
   }
-    var losingTeam = scores.red > scores.blue ? 2 : 1;
-    room.getPlayerList().forEach(p => {
-        if (p.team === losingTeam) {
-            room.setPlayerTeam(p.id, 0);
-        }
-    });
-    setTimeout(() => {
-        balanceTeams();
-        quickRestart();
-    }, 500);
+
+function checkStart() {
+var players = room.getPlayerList().filter(p => p.team !== 0);
+
+if (players.length >= 1 && room.getScores() == null) {
+room.startGame();
+}
+}
+
+function balanceTeams() {
+var players = room.getPlayerList();
+var red = players.filter(p => p.team === 1).length;
+var blue = players.filter(p => p.team === 2).length;
+
+players.forEach(p => {
+if (p.team === 0) {
+if (red <= blue && red < maxTeamSize) {
+room.setPlayerTeam(p.id, 1);
+red++;
+} else if (blue < maxTeamSize) {
+room.setPlayerTeam(p.id, 2);
+blue++;
+}
+}
+});
+}
+
+room.onPlayerJoin = function(player) {
+balanceTeams();
+checkStart();
 };
+
+room.onPlayerTeamChange = function(player) {
+balanceTeams();
+checkStart();
+};
+
+room.onPlayerLeave = function(player) {
+var players = room.getPlayerList().filter(p => p.team !== 0);
+
+if (players.length == 0 && room.getScores() != null) {
+room.stopGame();
+}
+
+balanceTeams();
+checkStart();
+};
+
+var players = [];
+var teamR = [];
+var teamB = [];
+var teamS = [];
+
+function updateTeams() { // update the players' list and all the teams' list
+players = room.getPlayerList().filter(player => player.id != 0);
+teamR = players.filter(p => p.team === 1);
+teamB = players.filter(p => p.team === 2);
+teamS = players.filter(p => p.team === 0);
+}
+
+function quickRestart() {
+room.stopGame();
+setTimeout(() => {
+room.startGame();
+}, 2000);
+}
+room.onTeamVictory = function(scores) {
+
+var losingTeam = scores.red > scores.blue ? 2 : 1;
+
+room.getPlayerList().forEach(p => {
+if (p.team === losingTeam) {
+room.setPlayerTeam(p.id, 0);
+}
+});
+
+setTimeout(() => {
+balanceTeams();
+quickRestart();
+}, 500);
+
+};
+
+function resumeGame() {
+setTimeout(() => {
+room.startGame();
+}, 2000);
+
+setTimeout(() => {
+room.pauseGame(false);
+}, 1000);
+}
